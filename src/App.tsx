@@ -114,6 +114,26 @@ const CHECKLIST_ITEMS = [
 
 export default function App() {
   const [activeView, setActiveView] = useState<View>('map');
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+  };
+
   const [drones, setDrones] = useState<Drone[]>([]);
   const [flights, setFlights] = useState<Flight[]>([]);
   const [documents, setDocuments] = useState<AppDocument[]>([]);
@@ -230,7 +250,7 @@ export default function App() {
               exit={{ x: -50, opacity: 0 }}
               className="absolute inset-0 overflow-y-auto p-4 bg-slate-50"
             >
-              <ProfileView profile={profile} documents={documents} onUpdate={loadData} />
+              <ProfileView profile={profile} documents={documents} onUpdate={loadData} installPrompt={installPrompt} onInstall={handleInstall} />
             </motion.div>
           )}
 
@@ -1369,7 +1389,7 @@ function RoadmapView() {
   );
 }
 
-function ProfileView({ profile, documents, onUpdate }: { profile: UserProfile | null, documents: AppDocument[], onUpdate: () => void }) {
+function ProfileView({ profile, documents, onUpdate, installPrompt, onInstall }: { profile: UserProfile | null, documents: AppDocument[], onUpdate: () => void, installPrompt: any, onInstall: () => void }) {
   const [isEditing, setIsEditing] = useState(!profile);
   const [editedProfile, setEditedProfile] = useState<Partial<UserProfile>>(profile || { id: 'main_profile' });
 
@@ -1557,6 +1577,46 @@ function ProfileView({ profile, documents, onUpdate }: { profile: UserProfile | 
           </div>
         )}
       </div>
+
+      {installPrompt && (
+        <div className="bg-gradient-to-br from-indigo-600 to-brand-blue p-6 rounded-3xl text-white shadow-xl mb-8 overflow-hidden relative group">
+          <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform">
+            <Rocket className="w-20 h-20" />
+          </div>
+          <div className="relative z-10">
+            <h3 className="font-black text-lg tracking-tight mb-1 font-brand">SkyLog Mobile</h3>
+            <p className="text-blue-100 text-xs mb-4 max-w-[80%] font-medium">Installiere die App für schnellen Zugriff und Offline-Logs direkt auf deinem Handy.</p>
+            <button 
+              onClick={onInstall}
+              className="px-6 py-2.5 bg-white text-brand-blue rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+            >
+              Jetzt Installieren
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!installPrompt && (
+        <div className="bg-slate-100 p-6 rounded-3xl border border-slate-200 mb-8">
+          <div className="flex items-center gap-3 mb-3">
+             <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center shadow-sm">
+                <Settings2 className="w-4 h-4 text-brand-blue" />
+             </div>
+             <h3 className="font-bold text-slate-800 text-xs">Handy Installation</h3>
+          </div>
+          <p className="text-[10px] text-slate-500 mb-4 leading-relaxed font-medium">
+            Öffne das Browser-Menü (drei Punkte oben rechts oder Teilen-Icon unten) und wähle <strong className="text-slate-900">"Zum Home-Bildschirm hinzufügen"</strong> für ein natives App-Feeling.
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-[8px] font-black uppercase tracking-tighter">
+            <div className="bg-white p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 bg-brand-blue rounded-full"></div> 1. Browser Menü
+            </div>
+            <div className="bg-white p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 bg-brand-blue rounded-full"></div> 2. Hinzufügen
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-slate-900 text-sm">PDF Dokumente</h3>
